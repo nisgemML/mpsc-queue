@@ -411,6 +411,12 @@ ran, and hardware testing only shows behaviour the hardware happened to
 produce. AArch64 matters because it is weakly ordered, so a missing
 acquire or release can cause real misbehaviour there that x86's TSO hides.
 
+Between the two sits bounded model checking (`modelcheck/`). GenMC explores
+every execution the memory model allows, not just those that happened to run,
+but only for small programs (up to 3 producers and 6 pushes). It also confirms
+that each acquire and release here is needed: weakening any one of them makes
+it find a lost node or a data race.
+
 ---
 
 ## References
