@@ -2,10 +2,11 @@
 
 [![CI](https://github.com/nisgemML/mpsc-queue/actions/workflows/ci.yml/badge.svg)](https://github.com/nisgemML/mpsc-queue/actions/workflows/ci.yml)
 
-The Vyukov intrusive MPSC (Multi-Producer Single-Consumer) queue in C++20, with a formal memory-ordering proof, ThreadSanitizer litmus tests, and benchmarks covering peak throughput, sustained multi-producer contention with latency histograms, a real end-to-end tick-to-trade pipeline routed through the queue, and a head-to-head comparison against a mutex, a spinlock, and `boost::lockfree::queue`.
+The Vyukov intrusive MPSC (Multi-Producer Single-Consumer) queue in C++20, with a written memory-ordering proof, bounded model checking of the real header, ThreadSanitizer litmus tests, and benchmarks covering peak throughput, sustained multi-producer contention with latency histograms, a real end-to-end tick-to-trade pipeline routed through the queue, and a head-to-head comparison against a mutex, a spinlock, and `boost::lockfree::queue`.
 
 **In 30 seconds**
 - **Proof:** seven claims ([`proof/memory_model.md`](proof/memory_model.md)), including *why* the exchange needs acquire: without it, a producer's link can be overwritten by the previous producer's `next = nullptr`, silently losing nodes.
+- **Model-checked:** [GenMC](https://github.com/MPI-SWS/genmc) explores every execution the C++ memory model allows for small programs using `queue.hpp` itself. All pass, and weakening any one ordering in `push`, `push_batch` or `pop` makes it fail ([`modelcheck/`](modelcheck/README.md)).
 - **Measured, not asserted:** making every op `seq_cst` turns one locked `XCHG` per push into three. Push cost goes from 8.8 ns to 20.6 ns (2.3x), and pop is unchanged ([`bench/bench_ordering.cpp`](bench/bench_ordering.cpp)).
 - **Honest guarantees:** pushes are wait-free on x86 and ARM-LSE hardware. The queue as a whole is **not** lock-free and **not** linearizable, because a producer preempted mid-push hides later nodes. Most write-ups get this wrong, and so did this repo's first version.
 - **A contract bug, found and pinned:** the documented rule for reusing a popped node was wrong, and following it produced a self-looping node. [`tests/test_lifetime.cpp`](tests/test_lifetime.cpp) shows the failure and checks the correct rule under TSan and ASan.
@@ -216,6 +217,8 @@ cmake --build build_asan && ctest --test-dir build_asan --output-on-failure
 ---
 
 ## Limitations
+
+**The model checking is bounded.** It covers up to 3 producers and 6 pushes, exhaustively. It is not a proof for any number of threads; the general argument is the written one in `proof/memory_model.md`, which no tool has checked.
 
 **Single consumer only.** For MPMC, use a different algorithm (e.g., the Michael-Scott queue with CAS on both head and tail). This queue trades the MPMC generality for wait-free producers and simpler proof obligations.
 
