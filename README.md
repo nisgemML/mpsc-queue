@@ -152,7 +152,7 @@ produced by the command printed next to it.
 
 Numbers below are the committed container results (see
 `BENCHMARK_RESULTS.md` for the exact environment and full methodology, plus
-the WSL2/laptop results run on real dedicated hardware):
+the results from a laptop under WSL2):
 
 ```
 === Throughput: MPSC vs Mutex (msgs/sec) ===
@@ -170,7 +170,7 @@ producers   K=1 (single push)
 ```
 
 These are same-thread round-trip numbers, not cross-thread contention under
-sustained load. On real dedicated hardware (WSL2, 6 pinned cores — see
+sustained load. On a laptop (WSL2, 6 pinned cores, not isolated — see
 `BENCHMARK_RESULTS.md`), `MpscQueue` beats `std::mutex` by 3-4x at every
 non-oversubscribed producer count, and by 3.7-4.3x over the best of three
 alternatives (mutex, spinlock, `boost::lockfree::queue`) in a head-to-head
@@ -205,7 +205,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 
-# ThreadSanitizer (proves zero data races)
+# ThreadSanitizer (reports data races in the tested runs)
 cmake -S . -B build_tsan -G Ninja -DTSAN=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build_tsan && ctest --test-dir build_tsan --output-on-failure
 
